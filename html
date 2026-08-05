@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>進路RPG診断 - あなたのジョブと学びを見つけよう！</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --surface-color: #ffffff;
+            --text-color: #2d3748;
+            --text-muted: #718096;
+            --primary-color: #4a5568;
+            --primary-glow: rgba(74, 85, 104, 0.2);
+            --border-color: #e2e8f0;
+            --card-hover: #f8fafc;
+            
+            /* ジョブカラー */
+            --color-hero: #ff4757;
+            --color-sage: #1e90ff;
+            --color-priest: #2ed573;
+            --color-mage: #9b59b6;
+            --color-alchemist: #ffa502;
+            --color-adventurer: #11bbc5;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary-color: #38bdf8;
+            --primary-glow: rgba(56, 189, 248, 0.2);
+            --border-color: #334155;
+            --card-hover: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--surface-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            overflow-x: hidden;
+        }
+
+        /* 共通ヘッダー */
+        header {
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            background: var(--surface-color);
+            z-index: 10;
+        }
+
+        .logo-text {
+            font-weight: 800;
+            font-size: 1.1rem;
+            letter-spacing: 0.05em;
+            color: var(--text-color);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+
+        .icon-btn:active {
+            background: var(--border-color);
+        }
+
+        /* 画面制御 */
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            padding: 24px 16px;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ホーム画面 */
+        #screen-home {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding-bottom: 60px;
+        }
+
+        .hero-banner {
+            margin-bottom: 32px;
+            position: relative;
+        }
+
+        .game-badge {
+            display: inline-block;
+            background: var(--text-color);
+            color: var(--surface-color);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .main-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+
+        .sub-title {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .home-illustration {
+            width: 140px;
+            height: 140px;
+            margin: 24px auto;
+            background: var(--border-color);
+            border-radius: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+
+        .start-btn {
+            width: 100%;
+            max-width: 280px;
+            padding: 16px 32px;
+            background: var(--text-color);
+            color: var(--surface-color);
+            border: none;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px var(--primary-glow);
+            transform: scale(1);
+            transition: transform 0.1s;
+        }
+
+        .start-btn:active {
+            transform: scale(0.98);
+        }
+
+        .home-footer-note {
+            margin-top: 32px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* クイズ画面 */
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--text-muted);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--text-color);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            background: var(--surface-color);
+            border: 2px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.01);
+        }
+
+        .question-number {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px 18px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+        }
+
+        .option-card:hover {
+            background: var(--card-hover);
+        }
+
+        .option-card:active {
+            transform: scale(0.99);
+            border-color: var(--text-color);
+        }
+
+        .option-prefix {
+            width: 28px;
+            height: 28px;
+            background: var(--border-color);
+            color: var(--text-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-right: 14px;
+            flex-shrink: 0;
+        }
+
+        .quiz-navigation {
+            margin-top: auto;
+            padding-top: 20px;
+        }
+
+        .back-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* 演出・ローディング画面 */
+        #screen-loading {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .loader-icon {
+            font-size: 3.5rem;
+            animation: pulse 1s infinite alternate;
+            margin-bottom: 16px;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(0.9); opacity: 0.6; }
+            to { transform: scale(1.1); opacity: 1; }
+        }
+
+        .loader-text {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* 結果画面 */
+        #screen-result {
+            padding: 20px 14px;
+        }
+
+        .result-section {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+
+        .result-header-card {
+            text-align: center;
+            border: 2px solid var(--text-color);
+            position: relative;
+            overflow: hidden;
+            background: var(--surface-color);
+        }
+
+        .result-title-tag {
+            font-size: 0.75rem;
+            font-weight: bold;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .title-combination {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-color);
+            line-height: 1.2;
+            margin-bottom: 12px;
+        }
+
+        .job-badges {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .job-badge {
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .badge-main { background: var(--text-color); color: var(--surface-color); border: 1px solid var(--text-color); }
+        .badge-sub { background: transparent; color: var(--text-color); border: 1px solid var(--border-color); }
+
+        /* レーダー・チャートエリア */
+        .chart-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 16px 0;
+            position: relative;
+        }
+
+        svg.radar-chart {
+            width: 220px;
+            height: 220px;
+            overflow: visible;
+        }
+
+        .radar-grid {
+            fill: none;
+            stroke: var(--border-color);
+            stroke-width: 1px;
+        }
+
+        .radar-axis {
+            stroke: var(--border-color);
+            stroke-width: 1px;
+            stroke-dasharray: 2,2;
+        }
+
+        .radar-area {
+            fill: var(--primary-glow);
+            stroke: var(--text-color);
+            stroke-width: 2px;
+        }
+
+        .radar-label {
+            font-size: 10px;
+            font-weight: bold;
+            fill: var(--text-color);
+            text-anchor: middle;
+            dominant-baseline: middle;
+        }
+
+        /* 棒グラフ */
+        .bar-chart-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .bar-label {
+            width: 60px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .bar-track {
+            flex: 1;
+            height: 12px;
+            background: var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-0 10px;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 6px;
+            transition: width 0.6s cubic-bezier(0.1, 1, 0.1, 1);
+        }
+
+        .bar-value {
+            width: 38px;
+            text-align: right;
+            font-weight: bold;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-left: 6px;
+        }
+
+        /* 解説セクション */
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 6px;
+        }
+
+        .description-text {
+            font-size: 0.92rem;
+            color: var(--text-color);
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        /* 学問・クエスト */
+        .discipline-tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .discipline-tag {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .quest-box {
+            background: var(--bg-color);
+            border-left: 4px solid var(--text-color);
+            padding: 12px 14px;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .quest-box-title {
+            font-size: 0.8rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .quest-box-content {
+            font-size: 0.92rem;
+            font-weight: 700;
+        }
+
+        /* アクションエリア */
+        .result-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--text-color);
+            color: var(--surface-color);
+        }
+
+        .btn-secondary {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        .share-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #2d3748;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            z-index: 100;
+            transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .share-toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* 印刷・PDF用最適化 */
+        @media print {
+            body { background: #fff; color: #000; }
+            #app-container { max-width: 100%; box-shadow: none; min-height: auto; }
+            header, .result-actions, .back-btn, .header-controls { display: none !important; }
+            .result-section { border: 1px solid #ccc; page-break-inside: avoid; }
+            .bar-track { border: 1px solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <div class="logo-text">⚙️ 進路RPG診断</div>
+            <div class="header-controls">
+                <button class="icon-btn" id="sound-toggle" title="音声を切替" onclick="toggleSound()">🔊</button>
+                <button class="icon-btn" id="theme-toggle" title="テーマを切替" onclick="toggleTheme()">🌙</button>
+            </div>
+        </header>
+
+        <div id="screen-home" class="screen active">
+            <div class="hero-banner">
+                <span class="game-badge">Interest Analyzer</span>
+                <h1 class="main-title">進路RPG診断</h1>
+                <p class="sub-title">あなたのジョブと学びを見つけよう！</p>
+            </div>
+            <div class="home-illustration">🗺️</div>
+            <button class="start-btn" onclick="startQuiz()">診断をスタートする</button>
+            <p class="home-footer-note">※全20問・想定所要時間3分<br>学校の進路イベント等でも安心してご利用いただけます</p>
+        </div>
+
+        <div id="screen-quiz" class="screen">
+            <div class="quiz-header">
+                <div class="progress-text" id="quiz-progress-text">1 / 20</div>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="quiz-progress-bar"></div>
+            </div>
+            
+            <div class="question-card">
+                <div class="question-number" id="question-number-label">Quest 01</div>
+                <div class="question-text" id="question-text-content">質問文がここに入ります。</div>
+            </div>
+
+            <div class="options-container" id="options-wrapper">
+                </div>
+
+            <div class="quiz-navigation">
+                <button class="back-btn" onclick="goToPreviousQuestion()">
+                    <span>↩️</span> ひとつ前の質問に戻る
+                </button>
+            </div>
+        </div>
+
+        <div id="screen-loading" class="screen">
+            <div class="loader-icon">🔮</div>
+            <div class="loader-text">あなたの経験値を集計中...</div>
+        </div>
+
+        <div id="screen-result" class="screen">
+            <div class="result-section result-header-card">
+                <div class="result-title-tag">診断結果・あなたの二つ名</div>
+                <div class="title-combination" id="result-title-combination">戦略家の勇者</div>
+                <div class="job-badges">
+                    <div class="job-badge badge-main" id="badge-main-job">メイン: 勇者</div>
+                    <div class="job-badge badge-sub" id="badge-sub-job">サブ: 賢者</div>
+                </div>
+            </div>
+
+            <div class="result-section">
+                <div class="section-title">📊 あなたのパーティステータス</div>
+                <div class="chart-container">
+                    <svg class="radar-chart" id="radar-svg" viewBox="-110 -110 220 220">
+                        </svg>
+                </div>
+                <div class="bar-chart-container" id="bar-chart-wrapper">
+                    </div>
+            </div>
+
+            <div class="result-section">
+                <div class="section-title">📜 あなたの特性</div>
+                <p class="description-text" id="result-description">タイプに応じた解説がここに入ります。</p>
+            </div>
+
+            <div class="result-section">
+                <div class="section-title">🎓 相性の良い学問領域</div>
+                <div class="discipline-tag-container" id="result-disciplines">
+                    </div>
+            </div>
+
+            <div class="result-section">
+                <div class="quest-box">
+                    <div class="quest-box-title">Next Quest</div>
+                    <div class="quest-box-content" id="result-next-quest">教育学部について調べてみよう！</div>
+                </div>
+            </div>
+
+            <div class="result-actions">
+                <button class="action-btn btn-primary" onclick="shareResult()">🔗 結果のリンクをコピー</button>
+                <button class="action-btn btn-secondary" onclick="window.print()">🖨️ 結果を保存・印刷する</button>
+                <button class="action-btn btn-secondary" onclick="restartQuiz()">🔄 もう一度診断する</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="share-toast" id="toast-message">📋 クリップボードにコピーしました！</div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        function playTone(freq, type, duration) {
+            if (!soundEnabled) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) { }
+        }
+
+        function soundSelect() { playTone(587.33, 'sine', 0.08); } // D5
+        function soundNext() { 
+            playTone(880, 'triangle', 0.05); 
+            setTimeout(() => playTone(1318.51, 'triangle', 0.08), 50); // A5 -> E6
+        }
+        function soundResult() {
+            const now = audioCtx.currentTime;
+            playTone(523.25, 'sine', 0.1); // C5
+            setTimeout(() => playTone(659.25, 'sine', 0.1), 100); // E5
+            setTimeout(() => playTone(783.99, 'sine', 0.1), 200); // G5
+            setTimeout(() => playTone(1046.50, 'sine', 0.3), 300); // C6
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').innerText = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const current = body.getAttribute('data-theme');
+            if (current === 'dark') {
+                body.removeAttribute('data-theme');
+                document.getElementById('theme-toggle').innerText = '🌙';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                document.getElementById('theme-toggle').innerText = '☀️';
+            }
+        }
+    </script>
+
+    <script>
+        // タイプ定義
+        const TYPES = {
+            勇: { id: '勇', name: '勇者', desc: '高い行動力とリーダーシップの持ち主。新しいことに挑戦し、周囲を巻き込んでビジネスや地域を活性化させる才能があります。目標に向かって真っ直ぐ突き進む姿で人を惹きつけます。', disciplines: ['経営学', '商学', '地域創生学', '観光学'], quest: '身近なヒット商品や人気サービスの経営戦略について調べてみよう！', color: 'var(--color-hero)' },
+            賢: { id: '賢', name: '賢者', desc: '深い探究心と論理的思考力の持ち主。社会の本質や歴史の動向、人間の文化に強い関心を持ち、物事を徹底的に調べ分析することが得意な知の探求者です。', disciplines: ['法学', '文学', '歴史学', '社会学'], quest: '最近話題になっている法改正や社会問題の背景を多角的に調べてみよう！', color: 'var(--color-sage)' },
+            僧: { id: '僧', name: '僧侶', desc: '高い共感力と他者貢献の心の持ち主。周囲の困っている人に寄り添い、教育、心理、福祉、医療などの面から人を支え、誰もが安心して暮らせる社会を作る盾となります。', disciplines: ['教育学', '心理学', '福祉学', '看護・医療学'], quest: '心理学や教育に関わる新書を1冊読んで、人間の心の仕組みに触れてみよう！', color: 'var(--color-priest)' },
+            魔: { id: '魔', name: '魔導士', desc: '豊かな想像力と豊かな自己表現の持ち主。アート、デザイン、映像、メディアなど、自らのアイデアを形にして社会に新しい価値や感動を吹き込むクリエイターです。', disciplines: ['芸術', 'デザイン学', '映像・アニメーション', 'メディア表現学'], quest: '自分が素晴らしいと感じるWebサイトやポスターのデザイン構成を分析してみよう！', color: 'var(--color-mage)' },
+            錬: { id: '錬', name: '錬金術師', desc: '最先端の技術とロジックを愛するエンジニア気質。情報技術、AI、データサイエンスなどを駆使して、複雑な仕組みを効率化したり新たなプロダクトを創成するイノベーターです。', disciplines: ['情報工学', 'AI・人工知能', '工学一般', 'データサイエンス'], quest: '最新の生成AIツールを使って、どのような新サービスが可能か考えてみよう！', color: 'var(--color-alchemist)' },
+            冒: { id: '冒', name: '冒険家', desc: '枠にとらわれない旺盛な好奇心の持ち主。言語や文化の壁を越え、グローバルな視点から世界中を繋ぐ架け橋となる存在です。未知の世界へ飛び込む行動力があります。', disciplines: ['国際関係学', '外国語学', 'グローバル観光', '国際協力'], quest: '興味のある国や地域の国際協力活動（NGOなど）について調べてみよう！', color: 'var(--color-adventurer)' }
+        };
+
+        // 称号の定義
+        const TITLE_MAP = {
+            '勇-賢': '戦略家の勇者', '勇-僧': 'みんなを導く勇者', '勇-魔': '革命家', '勇-錬': '開拓者', '勇-冒': '世界を目指す挑戦者',
+            '賢-僧': '心を理解する賢者', '賢-魔': '知の創造者', '賢-錬': '研究開発者', '賢-冒': '世界探究者',
+            '僧-魔': '共感クリエイター', '僧-錬': '支援エンジニア', '僧-冒': '架け橋',
+            '魔-錬': '発明家', '魔-冒': '表現者',
+            '錬-冒': '未来開拓者'
+        };
+
+        // 質問データ（全20問）
+        const QUESTIONS = [
+            { id: 1, text: "文化祭で一番やりたい役割は？", options: [{ text: "実行委員長", main: "勇", sub: "僧" }, { text: "企画内容を考える", main: "賢", sub: "魔" }, { text: "困っている人を助ける", main: "僧", sub: "勇" }, { text: "ポスター制作", main: "魔", sub: "賢" }, { text: "配信や音響", main: "錬", sub: "賢" }, { text: "他校交流", main: "冒", sub: "勇" }] },
+            { id: 2, text: "YouTubeなら何を見る？", options: [{ text: "起業家", main: "勇", sub: "賢" }, { text: "解説・考察", main: "賢", sub: "錬" }, { text: "悩み相談", main: "僧", sub: "賢" }, { text: "イラスト・創作", main: "魔", sub: "冒" }, { text: "ガジェット", main: "錬", sub: "勇" }, { text: "海外文化", main: "冒", sub: "賢" }] },
+            { id: 3, text: "100万円もらったら？", options: [{ text: "イベント開催", main: "勇", sub: "魔" }, { text: "本や学習", main: "賢", sub: "冒" }, { text: "誰かの支援", main: "僧", sub: "勇" }, { text: "創作活動", main: "魔", sub: "勇" }, { text: "機材購入", main: "錬", sub: "魔" }, { text: "旅行", main: "冒", sub: "勇" }] },
+            { id: 4, text: "友達から言われること", options: [{ text: "行動力ある", main: "勇", sub: "僧" }, { text: "物知り", main: "賢", sub: "錬" }, { text: "優しい", main: "僧", sub: "冒" }, { text: "発想が面白い", main: "魔", sub: "勇" }, { text: "詳しい", main: "錬", sub: "賢" }, { text: "顔が広い", main: "冒", sub: "勇" }] },
+            { id: 5, text: "好きな授業は？", options: [{ text: "グループワーク", main: "勇", sub: "僧" }, { text: "歴史・社会", main: "賢", sub: "冒" }, { text: "心理学系", main: "僧", sub: "賢" }, { text: "美術", main: "魔", sub: "勇" }, { text: "情報", main: "錬", sub: "賢" }, { text: "英語", main: "冒", sub: "賢" }] },
+            { id: 6, text: "ニュースを見るなら？", options: [{ text: "成功事例", main: "勇", sub: "冒" }, { text: "社会問題", main: "賢", sub: "勇" }, { text: "教育福祉", main: "僧", sub: "賢" }, { text: "エンタメ", main: "魔", sub: "冒" }, { text: "科学技術", main: "錬", sub: "賢" }, { text: "海外情勢", main: "冒", sub: "賢" }] },
+            { id: 7, text: "休日にやりがち", options: [{ text: "新しい挑戦", main: "勇", sub: "冒" }, { text: "調べもの", main: "賢", sub: "錬" }, { text: "誰かと話す", main: "僧", sub: "冒" }, { text: "創作", main: "魔", sub: "賢" }, { text: "PCや機械", main: "錬", sub: "魔" }, { text: "外出", main: "冒", sub: "勇" }] },
+            { id: 8, text: "学校を変えられるなら？", options: [{ text: "行事増やす", main: "勇", sub: "魔" }, { text: "学びを増やす", main: "賢", sub: "僧" }, { text: "相談体制強化", main: "僧", sub: "勇" }, { text: "自由度UP", main: "魔", sub: "勇" }, { text: "ICT化", main: "錬", sub: "賢" }, { text: "国際交流", main: "冒", sub: "僧" }] },
+            { id: 9, text: "RPGで選びたい役割", options: [{ text: "前衛", main: "勇", sub: "僧" }, { text: "参謀", main: "賢", sub: "勇" }, { text: "回復役", main: "僧", sub: "賢" }, { text: "魔法使い", main: "魔", sub: "賢" }, { text: "発明家", main: "錬", sub: "魔" }, { text: "旅人", main: "冒", sub: "勇" }] },
+            { id: 10, text: "SNS投稿するなら？", options: [{ text: "挑戦記録", main: "勇", sub: "冒" }, { text: "知識発信", main: "賢", sub: "僧" }, { text: "応援発信", main: "僧", sub: "勇" }, { text: "作品発信", main: "魔", sub: "冒" }, { text: "情報紹介", main: "錬", sub: "賢" }, { text: "海外紹介", main: "冒", sub: "賢" }] },
+            { id: 11, text: "無人島に持っていくなら？", options: [{ text: "仲間集め能力", main: "勇", sub: "僧" }, { text: "知識", main: "賢", sub: "錬" }, { text: "思いやり", main: "僧", sub: "冒" }, { text: "想像力", main: "魔", sub: "勇" }, { text: "技術", main: "錬", sub: "賢" }, { text: "好奇心", main: "冒", sub: "勇" }] },
+            { id: 12, text: "好きな映画主人公", options: [{ text: "リーダー", main: "勇", sub: "僧" }, { text: "天才", main: "賢", sub: "錬" }, { text: "優しい人", main: "僧", sub: "勇" }, { text: "芸術家", main: "魔", sub: "冒" }, { text: "発明家", main: "錬", sub: "魔" }, { text: "冒険家", main: "冒", sub: "勇" }] },
+            { id: 13, text: "将来やりたいこと", options: [{ text: "何かを始める", main: "勇", sub: "魔" }, { text: "専門家になる", main: "賢", sub: "錬" }, { text: "誰かを支える", main: "僧", sub: "勇" }, { text: "表現する", main: "魔", sub: "勇" }, { text: "技術を作る", main: "錬", sub: "賢" }, { text: "世界を知る", main: "冒", sub: "賢" }] },
+            { id: 14, text: "得意そうなのは？", options: [{ text: "人を動かす", main: "勇", sub: "僧" }, { text: "分析する", main: "賢", sub: "錬" }, { text: "話を聞く", main: "僧", sub: "冒" }, { text: "発想する", main: "魔", sub: "賢" }, { text: "改善する", main: "錬", sub: "勇" }, { text: "つなぐ", main: "冒", sub: "僧" }] },
+            { id: 15, text: "新しい部活を作るなら？", options: [{ text: "起業部", main: "勇", sub: "錬" }, { text: "研究部", main: "賢", sub: "錬" }, { text: "ボランティア部", main: "僧", sub: "勇" }, { text: "アート部", main: "魔", sub: "勇" }, { text: "AI部", main: "錬", sub: "賢" }, { text: "国際交流部", main: "冒", sub: "僧" }] },
+            { id: 16, text: "やる気が出る瞬間", options: [{ text: "挑戦", main: "勇", sub: "冒" }, { text: "発見", main: "賢", sub: "魔" }, { text: "感謝", main: "僧", sub: "勇" }, { text: "創作", main: "魔", sub: "勇" }, { text: "改善", main: "錬", sub: "賢" }, { text: "出会い", main: "冒", sub: "僧" }] },
+            { id: 17, text: "気になるテーマ", options: [{ text: "リーダーシップ", main: "勇", sub: "僧" }, { text: "犯罪心理", main: "賢", sub: "僧" }, { text: "教育", main: "僧", sub: "賢" }, { text: "デザイン", main: "魔", sub: "勇" }, { text: "AI", main: "錬", sub: "賢" }, { text: "海外文化", main: "冒", sub: "賢" }] },
+            { id: 18, text: "10年後の自分", options: [{ text: "社長", main: "勇", sub: "錬" }, { text: "研究者", main: "賢", sub: "錬" }, { text: "先生", main: "僧", sub: "勇" }, { text: "クリエイター", main: "魔", sub: "勇" }, { text: "エンジニア", main: "錬", sub: "賢" }, { text: "国際人", main: "冒", sub: "勇" }] },
+            { id: 19, text: "友達から相談されたら？", options: [{ text: "一緒に行動", main: "勇", sub: "僧" }, { text: "原因分析", main: "賢", sub: "錬" }, { text: "話を聞く", main: "僧", sub: "賢" }, { text: "新しい視点", main: "魔", sub: "賢" }, { text: "解決策を探す", main: "錬", sub: "勇" }, { text: "人を紹介", main: "冒", sub: "僧" }] },
+            { id: 20, text: "あなたが主人公のRPG どんな世界を目指す？", options: [{ text: "挑戦できる世界", main: "勇", sub: "僧" }, { text: "真実が大切な世界", main: "賢", sub: "勇" }, { text: "誰も取り残されない世界", main: "僧", sub: "冒" }, { text: "創造性あふれる世界", main: "魔", sub: "勇" }, { text: "技術が発展した世界", main: "錬", sub: "賢" }, { text: "世界がつながる世界", main: "冒", sub: "僧" }] }
+        ];
+
+        // 状態保持
+        let currentQuestionIndex = 0;
+        let selectedAnswers = []; // 各インデックスごとの選択肢情報オブジェクトを格納
+
+        // 画面遷移ユーティリティ
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // 診断スタート
+        function startQuiz() {
+            soundSelect();
+            currentQuestionIndex = 0;
+            selectedAnswers = new Array(QUESTIONS.length).fill(null);
+            renderQuestion();
+            showScreen('screen-quiz');
+        }
+
+        // クイズを描画
+        function renderQuestion() {
+            const q = QUESTIONS[currentQuestionIndex];
+            
+            // 進捗表示
+            document.getElementById('quiz-progress-text').innerText = `${currentQuestionIndex + 1} / ${QUESTIONS.length}`;
+            const progressPercent = ((currentQuestionIndex + 1) / QUESTIONS.length) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+            
+            // 質問内容
+            document.getElementById('question-number-label').innerText = `Quest ${String(q.id).padStart(2, '0')}`;
+            document.getElementById('question-text-content').innerText = q.text;
+
+            // オプション生成
+            const wrapper = document.getElementById('options-wrapper');
+            wrapper.innerHTML = '';
+            
+            const prefixes = ['A', 'B', 'C', 'D', 'E', 'F'];
+            q.options.forEach((opt, idx) => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                card.onclick = () => selectOption(idx);
+                
+                card.innerHTML = `
+                    <div class="option-prefix">${prefixes[idx]}</div>
+                    <div class="option-text">${opt.text}</div>
+                `;
+                wrapper.appendChild(card);
+            });
+
+            // 最初の質問なら戻るボタンを非表示
+            const backBtn = document.querySelector('.back-btn');
+            if (currentQuestionIndex === 0) {
+                backBtn.style.visibility = 'hidden';
+            } else {
+                backBtn.style.visibility = 'visible';
+            }
+        }
+
+        // オプション選択時
+        function selectOption(index) {
+            soundSelect();
+            const q = QUESTIONS[currentQuestionIndex];
+            selectedAnswers[currentQuestionIndex] = q.options[index];
+
+            if (currentQuestionIndex < QUESTIONS.length - 1) {
+                currentQuestionIndex++;
+                setTimeout(renderQuestion, 150);
+            } else {
+                // 全問回答完了 -> ローディング画面へ
+                showScreen('screen-loading');
+                setTimeout(() => {
+                    calculateResult();
+                    soundResult();
+                    showScreen('screen-result');
+                }, 1500);
+            }
+        }
+
+        // 前の質問に戻る
+        function goToPreviousQuestion() {
+            if (currentQuestionIndex > 0) {
+                soundSelect();
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        }
+
+        // 結果計算
+        function calculateResult() {
+            // スコア初期化
+            const scores = { 勇: 0, 賢: 0, 僧: 0, 魔: 0, 錬: 0, 冒: 0 };
+            
+            // スコア集計
+            selectedAnswers.forEach(ans => {
+                if (ans) {
+                    scores[ans.main] += 3;
+                    scores[ans.sub] += 1;
+                }
+            });
+
+            // 総得点算出
+            const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+
+            // ソートされた配列作成
+            const sortedTypes = Object.keys(scores).map(key => {
+                const pct = totalScore > 0 ? Math.round((scores[key] / totalScore) * 100) : 0;
+                return { id: key, score: scores[key], percentage: pct, ...TYPES[key] };
+            }).sort((a, b) => b.score - a.score || b.id.localeCompare(a.id));
+
+            const mainJob = sortedTypes[0];
+            const subJob = sortedTypes[1];
+
+            // 称号（二つ名）の決定
+            let title = '伝説の冒険者';
+            const comboKey1 = `${mainJob.id}-${subJob.id}`;
+            const comboKey2 = `${subJob.id}-${mainJob.id}`;
+            if (TITLE_MAP[comboKey1]) title = TITLE_MAP[comboKey1];
+            else if (TITLE_MAP[comboKey2]) title = TITLE_MAP[comboKey2];
+
+            // 画面に適用
+            document.getElementById('result-title-combination').innerText = title;
+            document.getElementById('badge-main-job').innerText = `メイン: ${mainJob.name}`;
+            document.getElementById('badge-sub-job').innerText = `サブ: ${subJob.name}`;
+            document.getElementById('result-description').innerText = mainJob.desc;
+            document.getElementById('result-next-quest').innerText = mainJob.quest;
+
+            // 学問タグの生成
+            const tagContainer = document.getElementById('result-disciplines');
+            tagContainer.innerHTML = '';
+            // メインとサブの学問を統合（重複排除）
+            const allDisciplines = Array.from(new Set([...mainJob.disciplines, ...subJob.disciplines]));
+            allDisciplines.forEach(dis => {
+                const tag = document.createElement('div');
+                tag.className = 'discipline-tag';
+                tag.innerText = dis;
+                tagContainer.appendChild(tag);
+            });
+
+            // グラフ描画データ準備 (固定順でグラフを並べる：勇・賢・僧・魔・錬・冒)
+            const order = ['勇', '賢', '僧', '魔', '錬', '冒'];
+            const orderedData = order.map(key => {
+                const found = sortedTypes.find(t => t.id === key);
+                return found;
+            });
+
+            renderBarChart(orderedData);
+            renderRadarChart(orderedData);
+        }
+
+        // 棒グラフ描写
+        function renderBarChart(orderedData) {
+            const wrapper = document.getElementById('bar-chart-wrapper');
+            wrapper.innerHTML = '';
+
+            orderedData.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'bar-row';
+                
+                row.innerHTML = `
+                    <div class="bar-label">${item.name}</div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width: ${item.percentage}%; background-color: ${item.color};"></div>
+                    </div>
+                    <div class="bar-value">${item.percentage}%</div>
+                `;
+                wrapper.appendChild(row);
+            });
+        }
+
+        // レーダーチャート描写 (SVG)
+        function renderRadarChart(orderedData) {
+            const svg = document.getElementById('radar-svg');
+            svg.innerHTML = ''; // クリア
+
+            const numAxes = 6;
+            const radius = 70;
+            const center = 0;
+
+            // 1. グリッド線（3重の同心多角形）の描画
+            for (let r = 1; r <= 3; r++) {
+                const currentRadius = (radius / 3) * r;
+                const points = [];
+                for (let i = 0; i < numAxes; i++) {
+                    const angle = (Math.PI * 2 / numAxes) * i - Math.PI / 2;
+                    const x = center + currentRadius * Math.cos(angle);
+                    const y = center + currentRadius * Math.sin(angle);
+                    points.push(`${x},${y}`);
+                }
+                const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                polygon.setAttribute('points', points.join(' '));
+                polygon.setAttribute('class', 'radar-grid');
+                svg.appendChild(polygon);
+            }
+
+            // 2. 軸線とラベルの描画
+            orderedData.forEach((item, i) => {
+                const angle = (Math.PI * 2 / numAxes) * i - Math.PI / 2;
+                
+                // 軸
+                const ax = center + radius * Math.cos(angle);
+                const ay = center + radius * Math.sin(angle);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', String(center));
+                line.setAttribute('y1', String(center));
+                line.setAttribute('x2', String(ax));
+                line.setAttribute('y2', String(ay));
+                line.setAttribute('class', 'radar-axis');
+                svg.appendChild(line);
+
+                // ラベル配置位置（少し外側）
+                const lx = center + (radius + 18) * Math.cos(angle);
+                const ly = center + (radius + 8) * Math.sin(angle);
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', String(lx));
+                text.setAttribute('y', String(ly));
+                text.setAttribute('class', 'radar-label');
+                text.textContent = item.name;
+                svg.appendChild(text);
+            });
+
+            // 3. データ領域の描画
+            // 最大パーセンテージを基準にスケール
+            const maxPct = Math.max(...orderedData.map(d => d.percentage), 1);
+            const areaPoints = [];
+            
+            orderedData.forEach((item, i) => {
+                const angle = (Math.PI * 2 / numAxes) * i - Math.PI / 2;
+                // 割合に応じて半径をスケール (最小でも少し形が出るように下限付与)
+                const valueRadius = radius * (item.percentage / maxPct) * 0.9 + 5;
+                const x = center + valueRadius * Math.cos(angle);
+                const y = center + valueRadius * Math.sin(angle);
+                areaPoints.push(`${x},${y}`);
+            });
+
+            const dataPolygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            dataPolygon.setAttribute('points', areaPoints.join(' '));
+            dataPolygon.setAttribute('class', 'radar-area');
+            svg.appendChild(dataPolygon);
+        }
+
+        // 結果を再スタート
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        // 結果共有（リンクコピー）
+        function shareResult() {
+            soundSelect();
+            const dummyUrl = window.location.href.split('?')[0];
+            const title = document.getElementById('result-title-combination').innerText;
+            const text = `進路RPG診断結果: あなたの二つ名は【${title}】でした！あなたのジョブと学びを見つけよう！ #進路RPG診断\n${dummyUrl}`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const toast = document.getElementById('toast-message');
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            }).catch(() => {
+                alert("コピーに失敗しました。URLを直接共有してください。");
+            });
+        }
+    </script>
+</body>
+</html>
